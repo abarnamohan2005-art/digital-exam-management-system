@@ -23,11 +23,14 @@ Once started, access:
 
 ## H2 Database Configuration
 
-Configured in `src/main/resources/application.properties`:
-- **JDBC URL:** `jdbc:h2:mem:examdb`
+Configured in `src/main/resources/application.properties` (persistent file-based H2 database with `ddl-auto=update` so all student accounts, registrations, hall tickets, timetables, and notifications persist across restarts):
+- **JDBC URL:** `jdbc:h2:file:./data/examdb`
 - **Driver:** `org.h2.Driver`
 - **Username:** `sa`
 - **Password:** *(empty)*
+- **DDL Mode:** `update`
+
+> Automated tests run against an isolated in-memory test database (`src/test/resources/application.properties`) so the live `./data/examdb` file is never modified during testing.
 
 ## Demo Credentials
 

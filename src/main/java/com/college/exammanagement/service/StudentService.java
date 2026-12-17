@@ -3,6 +3,7 @@ package com.college.exammanagement.service;
 import com.college.exammanagement.dto.PasswordChangeDto;
 import com.college.exammanagement.dto.ProfileUpdateDto;
 import com.college.exammanagement.dto.StudentFormDto;
+import com.college.exammanagement.dto.StudentSignupDto;
 import com.college.exammanagement.entity.Department;
 import com.college.exammanagement.entity.Role;
 import com.college.exammanagement.entity.Student;
@@ -54,6 +55,33 @@ public class StudentService {
     public Student findByUsername(String username) {
         return studentRepository.findByUsernameWithDetails(username)
                 .orElseThrow(() -> new IllegalArgumentException("Student profile not found for user: " + username));
+    }
+
+    @Transactional
+    public Student registerStudentFromSignup(StudentSignupDto dto) {
+        if (dto.getDepartmentId() == null) {
+            throw new IllegalArgumentException("Please select your department.");
+        }
+        if (dto.getPassword() == null || dto.getPassword().length() < 6) {
+            throw new IllegalArgumentException("Password must be at least 6 characters long.");
+        }
+        if (!dto.getPassword().equals(dto.getConfirmPassword())) {
+            throw new IllegalArgumentException("Password and confirmation password do not match.");
+        }
+
+        StudentFormDto form = new StudentFormDto();
+        form.setRegisterNumber(dto.getRegisterNumber());
+        form.setName(dto.getName());
+        form.setEmail(dto.getEmail());
+        form.setPhoneNumber(dto.getPhoneNumber());
+        form.setDepartmentId(dto.getDepartmentId());
+        form.setYearOfStudy(dto.getYearOfStudy() != null ? dto.getYearOfStudy() : 1);
+        form.setSemester(dto.getSemester() != null ? dto.getSemester() : 1);
+        form.setDateOfBirth(dto.getDateOfBirth());
+        form.setUsername(dto.getUsername());
+        form.setPassword(dto.getPassword());
+        form.setActive(true);
+        return createStudent(form);
     }
 
     @Transactional

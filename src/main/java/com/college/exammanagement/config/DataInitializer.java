@@ -58,21 +58,18 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (userRepository.count() > 0) {
+        // 1. Preserve existing admin account; create fixed default admin only if none exists
+        ensureFixedAdminAccount();
+
+        // 2. Link any existing students that do not yet have an associated User login account
+        linkUnlinkedStudentsToUsers();
+
+        // 3. Seed sample data ONLY when the database is completely empty (never overwrite or duplicate existing data)
+        if (departmentRepository.count() > 0 || studentRepository.count() > 0) {
             return;
         }
 
-        // 1. Default Admin Account
-        User admin = new User(
-                "admin",
-                "admin@college.edu",
-                passwordEncoder.encode("admin123"),
-                "Dr. Rajesh Kumar (Controller of Examinations)",
-                Role.ADMIN
-        );
-        userRepository.save(admin);
-
-        // 2. Six Sample Departments
+        // Six Sample Departments
         Department it = departmentRepository.save(new Department("IT", "Information Technology", "Dr. S. Anitha", "Department of Information Technology"));
         Department cse = departmentRepository.save(new Department("CSE", "Computer Science Engineering", "Dr. V. Karthikeyan", "Department of Computer Science and Engineering"));
         Department ece = departmentRepository.save(new Department("ECE", "Electronics and Communication Engineering", "Dr. M. Lakshmi", "Department of Electronics and Communication Engineering"));
@@ -292,8 +289,68 @@ public class DataInitializer implements CommandLineRunner {
         notificationService.createAndDeliver(n4);
     }
 
+    public void ensureFixedAdminAccount() {
+        if (!userRepository.existsByRole(Role.ADMIN) && userRepository.findByUsernameIgnoreCase("admin").isEmpty()) {
+            User admin = new User(
+                    "admin",
+                    "admin@college.edu",
+                    passwordEncoder.encode("admin123"),
+                    "Dr. Rajesh Kumar (Controller of Examinations)",
+                    Role.ADMIN
+            );
+            userRepository.save(admin);
+        }
+    }
+
+    public void linkUnlinkedStudentsToUsers() {
+        List<Student> unlinked = studentRepository.findUnlinkedStudents();
+        for (Student student : unlinked) {
+            User matchedUser = userRepository.findByUsernameIgnoreCase(student.getRegisterNumber())
+                    .or(() -> userRepository.findByEmailIgnoreCase(student.getEmail()))
+                    .orElse(null);
+
+            if (matchedUser != null && matchedUser.getRole() == Role.STUDENT && matchedUser.getStudent() == null) {
+                if (matchedUser.getPassword() == null || matchedUser.getPassword().isBlank()) {
+                    matchedUser.setPassword(passwordEncoder.encode("student123"));
+                    userRepository.save(matchedUser);
+                }
+                student.setUser(matchedUser);
+                studentRepository.save(student);
+                continue;
+            }
+
+            String baseUsername = student.getRegisterNumber() != null && !student.getRegisterNumber().isBlank()
+                    ? student.getRegisterNumber().trim()
+                    : "stu" + student.getId();
+            String candidateUsername = baseUsername;
+            int suffix = 1;
+            while (userRepository.existsByUsernameIgnoreCase(candidateUsername)) {
+                candidateUsername = baseUsername + "_" + suffix++;
+            }
+
+            String emailToSet = (student.getEmail() != null && !userRepository.existsByEmailIgnoreCase(student.getEmail()))
+                    ? student.getEmail().trim().toLowerCase()
+                    : null;
+
+            User newUser = new User(
+                    candidateUsername,
+                    emailToSet,
+                    passwordEncoder.encode("student123"),
+                    student.getName(),
+                    Role.STUDENT
+            );
+            newUser.setActive(student.isActive());
+            User savedUser = userRepository.save(newUser);
+            student.setUser(savedUser);
+            studentRepository.save(student);
+        }
+    }
+
     private Student createStudent(String username, String regNo, String name, String email, String phone,
                                   Department dept, int year, int sem, LocalDate dob) {
+        if (studentRepository.existsByRegisterNumberIgnoreCase(regNo)) {
+            return studentRepository.findByRegisterNumberIgnoreCase(regNo).orElseThrow();
+        }
         User user = new User(
                 username,
                 email,

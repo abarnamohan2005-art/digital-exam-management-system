@@ -21,10 +21,13 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     @Query("SELECT s FROM Student s JOIN FETCH s.department JOIN FETCH s.user WHERE s.id = :id")
     Optional<Student> findByIdWithDetails(@Param("id") Long id);
 
-    @Query("SELECT s FROM Student s JOIN FETCH s.department JOIN FETCH s.user ORDER BY s.registerNumber ASC")
+    @Query("SELECT s FROM Student s JOIN FETCH s.department LEFT JOIN FETCH s.user ORDER BY s.registerNumber ASC")
     List<Student> findAllWithDetails();
 
-    @Query("SELECT s FROM Student s JOIN FETCH s.department JOIN FETCH s.user " +
+    @Query("SELECT s FROM Student s JOIN FETCH s.department LEFT JOIN FETCH s.user WHERE s.user IS NULL")
+    List<Student> findUnlinkedStudents();
+
+    @Query("SELECT s FROM Student s JOIN FETCH s.department LEFT JOIN FETCH s.user " +
            "WHERE (:keyword IS NULL OR :keyword = '' OR LOWER(s.name) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
            "OR LOWER(s.registerNumber) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
            "AND (:deptId IS NULL OR s.department.id = :deptId) " +

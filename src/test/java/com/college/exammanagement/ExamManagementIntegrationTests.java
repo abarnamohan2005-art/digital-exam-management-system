@@ -1,5 +1,6 @@
 package com.college.exammanagement;
 
+import com.college.exammanagement.config.DataInitializer;
 import com.college.exammanagement.entity.*;
 import com.college.exammanagement.repository.*;
 import com.college.exammanagement.service.HallTicketService;
@@ -12,6 +13,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,6 +49,12 @@ class ExamManagementIntegrationTests {
 
     @Autowired
     private StudentNotificationRepository studentNotificationRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private DataInitializer dataInitializer;
 
     @Autowired
     private HallTicketService hallTicketService;
@@ -219,5 +227,100 @@ class ExamManagementIntegrationTests {
                 .andExpect(status().is3xxRedirection());
         StudentNotification reloaded = studentNotificationRepository.findById(firstUnread.getId()).orElseThrow();
         assertThat(reloaded.isRead()).isTrue();
+    }
+
+    @Test
+    void testPreservationLinkingAndNewStudentSignup() throws Exception {
+        long initialStudents = studentRepository.count();
+        long initialUsers = userRepository.count();
+        long initialRegs = registrationRepository.count();
+
+        // Re-running DataInitializer must NOT duplicate admin, students, or registrations
+        dataInitializer.run();
+        assertThat(studentRepository.count()).isEqualTo(initialStudents);
+        assertThat(userRepository.count()).isEqualTo(initialUsers);
+        assertThat(registrationRepository.count()).isEqualTo(initialRegs);
+
+        // Legacy unlinked student gets linked without changing student ID or details
+        Department itDept = departmentRepository.findByCodeIgnoreCase("IT").orElseThrow();
+        Student legacy = new Student();
+        legacy.setRegisterNumber("IT2023999");
+        legacy.setName("Legacy Student");
+        legacy.setEmail("legacy.it@college.edu");
+        legacy.setPhoneNumber("9876500000");
+        legacy.setDepartment(itDept);
+        legacy.setYearOfStudy(4);
+        legacy.setSemester(7);
+        legacy.setDateOfBirth(LocalDate.of(2004, 8, 15));
+        legacy.setActive(true);
+        legacy = studentRepository.save(legacy);
+        Long legacyId = legacy.getId();
+
+        dataInitializer.linkUnlinkedStudentsToUsers();
+
+        Student linkedLegacy = studentRepository.findByIdWithDetails(legacyId).orElseThrow();
+        assertThat(linkedLegacy.getId()).isEqualTo(legacyId);
+        assertThat(linkedLegacy.getName()).isEqualTo("Legacy Student");
+        assertThat(linkedLegacy.getUser()).isNotNull();
+        assertThat(linkedLegacy.getUser().getRole()).isEqualTo(Role.STUDENT);
+
+        MockHttpSession legacySession = loginAs("IT2023999", "student123", "/student/dashboard");
+        mockMvc.perform(get("/student/dashboard").session(legacySession))
+                .andExpect(status().isOk());
+
+        // New student signup via /signup (trying to pass role=ADMIN must be ignored -> always STUDENT)
+        mockMvc.perform(get("/signup"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("auth/signup"));
+
+        mockMvc.perform(post("/signup").with(csrf())
+                        .param("registerNumber", "IT2024999")
+                        .param("name", "Newly Signed Up Student")
+                        .param("email", "newstudent.it@college.edu")
+                        .param("phoneNumber", "9123456789")
+                        .param("departmentId", String.valueOf(itDept.getId()))
+                        .param("yearOfStudy", "3")
+                        .param("semester", "5")
+                        .param("username", "newstudent999")
+                        .param("password", "MySecret123")
+                        .param("confirmPassword", "MySecret123")
+                        .param("role", "ADMIN"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?registered=true"));
+
+        Student signedUp = studentRepository.findByRegisterNumberWithDetails("IT2024999").orElseThrow();
+        assertThat(signedUp.getUser()).isNotNull();
+        assertThat(signedUp.getUser().getRole()).isEqualTo(Role.STUDENT);
+
+        MockHttpSession newStudentSession = loginAs("newstudent999", "MySecret123", "/student/dashboard");
+        mockMvc.perform(get("/student/dashboard").session(newStudentSession))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/admin/dashboard").session(newStudentSession))
+                .andExpect(status().isForbidden());
+
+        // Duplicate register number and duplicate email rejected on /signup
+        mockMvc.perform(post("/signup").with(csrf())
+                        .param("registerNumber", "IT2024999")
+                        .param("name", "Duplicate Reg")
+                        .param("email", "other.unique@college.edu")
+                        .param("departmentId", String.valueOf(itDept.getId()))
+                        .param("yearOfStudy", "3")
+                        .param("semester", "5")
+                        .param("password", "MySecret123")
+                        .param("confirmPassword", "MySecret123"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("errorMessage"));
+
+        mockMvc.perform(post("/signup").with(csrf())
+                        .param("registerNumber", "IT2024998")
+                        .param("name", "Duplicate Email")
+                        .param("email", "newstudent.it@college.edu")
+                        .param("departmentId", String.valueOf(itDept.getId()))
+                        .param("yearOfStudy", "3")
+                        .param("semester", "5")
+                        .param("password", "MySecret123")
+                        .param("confirmPassword", "MySecret123"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("errorMessage"));
     }
 }
