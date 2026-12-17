@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Hall Ticket')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: studentSidebar('hall-tickets')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('My Hall Tickets', true)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card card-custom mb-4">
+                <div class="card-header">
+                    <i class="bi bi-ticket-detailed me-2"></i>Published Hall Tickets
+                </div>
+                <div class="card-body">
+                    <div th:if="${#lists.isEmpty(hallTickets)}" class="text-center py-4 text-muted">
+                        <i class="bi bi-info-circle fs-3 d-block mb-2"></i>
+                        No published hall tickets are available yet. Once your exam registration is approved and the hall ticket is published by the admin, it will appear here.
+                    </div>
+                    <div class="row g-3" th:if="${!#lists.isEmpty(hallTickets)}">
+                        <div class="col-md-6" th:each="ht : ${hallTickets}">
+                            <div class="border rounded p-3 bg-light h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-navy" th:text="${ht.hallTicketNumber}">HT-IT-001</span>
+                                    <span class="badge bg-success">Published</span>
+                                </div>
+                                <h6 class="fw-bold mb-1" th:text="${ht.examination.examName}">Examination</h6>
+                                <p class="small text-muted mb-3">
+                                    Centre: <span th:text="${ht.examCentre}">Main Block</span><br>
+                                    Published on: <span th:text="${ht.publishedAt != null ? #temporals.format(ht.publishedAt, 'dd-MMM-yyyy HH:mm') : '-'}">Date</span>
+                                </p>
+                                <div class="d-flex gap-2">
+                                    <a th:href="@{/student/hall-tickets/preview/{id}(id=${ht.id})}" class="btn btn-primary btn-sm">
+                                        <i class="bi bi-eye me-1"></i> Preview &amp; Print
+                                    </a>
+                                    <a th:href="@{/student/hall-tickets/download/{id}(id=${ht.id})}" class="btn btn-danger btn-sm">
+                                        <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Registration Hall Ticket Status Summary -->
+            <div class="card card-custom" th:if="${!#lists.isEmpty(registrations)}">
+                <div class="card-header"><i class="bi bi-clock-history me-2"></i>Hall Ticket Status by Registration</div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Examination</th>
+                            <th>Registration Status</th>
+                            <th>Hall Ticket Availability</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="reg : ${registrations}">
+                            <td class="fw-semibold" th:text="${reg.examination.examName}">Exam</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${reg.status.name() == 'APPROVED'} ? 'bg-success' : (${reg.status.name() == 'REJECTED'} ? 'bg-danger' : 'bg-warning text-dark')"
+                                      th:text="${reg.status}">PENDING</span>
+                            </td>
+                            <td class="small">
+                                <span th:if="${reg.hallTicket != null and reg.hallTicket.published}" class="text-success fw-semibold">
+                                    <i class="bi bi-check-circle-fill me-1"></i> Available (<code th:text="${reg.hallTicket.hallTicketNumber}"></code>)
+                                </span>
+                                <span th:if="${reg.hallTicket != null and !reg.hallTicket.published}" class="text-warning fw-semibold">
+                                    Generated - Pending Admin Publish
+                                </span>
+                                <span th:if="${reg.hallTicket == null and reg.status.name() == 'APPROVED'}" class="text-info fw-semibold">
+                                    Approved - Hall Ticket Generation Pending
+                                </span>
+                                <span th:if="${reg.hallTicket == null and reg.status.name() != 'APPROVED'}" class="text-muted">
+                                    Requires Admin Approval
+                                </span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

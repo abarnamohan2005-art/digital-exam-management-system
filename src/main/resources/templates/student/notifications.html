@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notifications')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: studentSidebar('notifications')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('Notifications', true)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <span class="fw-semibold">Unread Notifications:</span>
+                    <span class="badge bg-danger ms-1" th:text="${unreadNotificationCount}">0</span>
+                </div>
+                <form th:action="@{/student/notifications/mark-all-read}" method="post" th:if="${unreadNotificationCount > 0}">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-check2-all me-1"></i> Mark All as Read
+                    </button>
+                </form>
+            </div>
+
+            <div class="row g-4">
+                <!-- Notification History List -->
+                <div class="col-lg-6">
+                    <div class="card card-custom">
+                        <div class="card-header"><i class="bi bi-inbox me-2"></i>Notification Inbox</div>
+                        <div class="list-group list-group-flush">
+                            <div th:if="${#lists.isEmpty(notifications)}" class="list-group-item text-muted text-center py-5">
+                                No notifications have been delivered to you yet.
+                            </div>
+                            <a th:each="sn : ${notifications}"
+                               th:href="@{/student/notifications/{id}(id=${sn.id})}"
+                               class="list-group-item list-group-item-action"
+                               th:classappend="${openedNotification != null and openedNotification.id == sn.id} ? 'active' : (${!sn.read} ? 'bg-light' : '')">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <span class="badge me-1"
+                                              th:classappend="${openedNotification != null and openedNotification.id == sn.id} ? 'bg-light text-dark' : 'bg-primary-subtle text-primary'"
+                                              th:text="${sn.notification.category}">GENERAL</span>
+                                        <span th:classappend="${!sn.read} ? 'fw-bold' : ''" th:text="${sn.notification.title}">Title</span>
+                                    </div>
+                                    <span th:if="${!sn.read}" class="badge bg-danger rounded-pill">Unread</span>
+                                </div>
+                                <small th:classappend="${openedNotification != null and openedNotification.id == sn.id} ? 'text-light' : 'text-muted'"
+                                       th:text="${#temporals.format(sn.deliveredAt, 'dd-MMM-yyyy HH:mm')}">Date</small>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Opened Notification Reader -->
+                <div class="col-lg-6">
+                    <div class="card card-custom h-100">
+                        <div class="card-header"><i class="bi bi-envelope-open me-2"></i>Notification Details</div>
+                        <div class="card-body">
+                            <div th:if="${openedNotification == null}" class="text-center text-muted py-5">
+                                <i class="bi bi-envelope display-4 d-block mb-2"></i>
+                                Click any notification on the left to read it and mark it as read.
+                            </div>
+                            <div th:if="${openedNotification != null}">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-primary" th:text="${openedNotification.notification.category}">CATEGORY</span>
+                                    <span class="badge bg-success"><i class="bi bi-check2 me-1"></i>Read</span>
+                                </div>
+                                <h5 class="fw-bold text-dark mt-2" th:text="${openedNotification.notification.title}">Title</h5>
+                                <div class="small text-muted mb-3">
+                                    Received: <span th:text="${#temporals.format(openedNotification.deliveredAt, 'dd-MMM-yyyy hh:mm a')}">Date</span>
+                                    <span th:if="${openedNotification.readAt != null}">
+                                        &bull; Read: <span th:text="${#temporals.format(openedNotification.readAt, 'dd-MMM-yyyy hh:mm a')}">Read</span>
+                                    </span>
+                                </div>
+                                <hr>
+                                <p class="mb-0" style="white-space: pre-line;" th:text="${openedNotification.notification.message}">Message</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

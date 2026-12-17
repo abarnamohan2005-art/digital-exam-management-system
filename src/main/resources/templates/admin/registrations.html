@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Exam Registrations')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: adminSidebar('registrations')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('Examination Registrations', false)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Filter Bar -->
+            <div class="card card-custom mb-4">
+                <div class="card-body">
+                    <form th:action="@{/admin/registrations}" method="get" class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Search Student</label>
+                            <input type="text" name="keyword" class="form-control" placeholder="Name or Reg No" th:value="${keyword}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Department</label>
+                            <select name="departmentId" class="form-select">
+                                <option value="">All Departments</option>
+                                <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.code + ' - ' + d.name}"
+                                        th:selected="${selectedDepartmentId != null and selectedDepartmentId == d.id}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Examination</label>
+                            <select name="examinationId" class="form-select">
+                                <option value="">All Examinations</option>
+                                <option th:each="ex : ${examinations}" th:value="${ex.id}" th:text="${ex.examName}"
+                                        th:selected="${selectedExaminationId != null and selectedExaminationId == ex.id}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="">All Status</option>
+                                <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}"
+                                        th:selected="${selectedStatus != null and selectedStatus == st}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-1 d-flex gap-1">
+                            <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel"></i></button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Registrations Table -->
+            <div class="card card-custom">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-card-checklist me-2"></i>Student Registrations (<span th:text="${#lists.size(registrations)}">0</span>)</span>
+                    <a th:href="@{/admin/registrations}" class="btn btn-sm btn-outline-secondary">Clear Filters</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Dept / Sem</th>
+                            <th>Examination</th>
+                            <th>Selected Subjects</th>
+                            <th>Fee</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(registrations)}">
+                            <td colspan="7" class="text-center text-muted py-4">No registrations match your filter.</td>
+                        </tr>
+                        <tr th:each="reg : ${registrations}">
+                            <td>
+                                <div class="fw-semibold" th:text="${reg.student.name}">Name</div>
+                                <small class="text-primary fw-semibold" th:text="${reg.student.registerNumber}">IT2024001</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-info-subtle text-dark" th:text="${reg.student.department.code}">IT</span>
+                                <small class="text-muted ms-1" th:text="'Sem ' + ${reg.student.semester}">Sem 5</small>
+                            </td>
+                            <td>
+                                <div class="small fw-semibold" th:text="${reg.examination.examName}">Exam</div>
+                                <small class="text-muted" th:text="${#temporals.format(reg.registrationDate, 'dd-MMM-yyyy HH:mm')}">Date</small>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1" style="max-width: 260px;">
+                                    <span th:each="rs : ${regSubjectsMap[reg.id]}"
+                                          class="badge bg-light text-dark border"
+                                          th:title="${rs.subject.subjectName}"
+                                          th:text="${rs.subject.subjectCode}">IT3501</span>
+                                </div>
+                            </td>
+                            <td class="fw-semibold">₹<span th:text="${reg.totalFee}">1750</span></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${reg.status.name() == 'APPROVED'} ? 'bg-success' : (${reg.status.name() == 'REJECTED'} ? 'bg-danger' : 'bg-warning text-dark')"
+                                      th:text="${reg.status}">PENDING</span>
+                                <div class="small text-muted mt-1" th:if="${reg.remarks != null}" th:text="${reg.remarks}"></div>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-success me-1"
+                                        th:if="${reg.status.name() != 'APPROVED'}"
+                                        data-bs-toggle="modal" data-bs-target="#reviewModal"
+                                        th:data-id="${reg.id}" th:data-action="approve"
+                                        th:data-student="${reg.student.name + ' (' + reg.student.registerNumber + ')'}"
+                                        onclick="openReviewModal(this)">
+                                    <i class="bi bi-check-lg"></i> Approve
+                                </button>
+                                <button type="button" class="btn btn-sm btn-danger"
+                                        th:if="${reg.status.name() != 'REJECTED'}"
+                                        data-bs-toggle="modal" data-bs-target="#reviewModal"
+                                        th:data-id="${reg.id}" th:data-action="reject"
+                                        th:data-student="${reg.student.name + ' (' + reg.student.registerNumber + ')'}"
+                                        onclick="openReviewModal(this)">
+                                    <i class="bi bi-x-lg"></i> Reject
+                                </button>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="reviewForm" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <div class="modal-header bg-navy text-white">
+                    <h5 class="modal-title" id="reviewModalTitle">Review Registration</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-3">Student: <strong id="reviewStudentName"></strong></p>
+                    <label class="form-label small fw-semibold">Remarks (Optional)</label>
+                    <textarea class="form-control" name="remarks" id="reviewRemarks" rows="3"
+                              placeholder="Enter remarks for student..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="reviewSubmitBtn" class="btn btn-primary">Confirm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="javascript">
+    const contextPath = /*[[@{/}]]*/ '/';
+    function openReviewModal(btn) {
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const student = btn.dataset.student;
+
+        const form = document.getElementById('reviewForm');
+        const title = document.getElementById('reviewModalTitle');
+        const submitBtn = document.getElementById('reviewSubmitBtn');
+
+        document.getElementById('reviewStudentName').textContent = student;
+        document.getElementById('reviewRemarks').value = '';
+
+        if (action === 'approve') {
+            form.action = contextPath + 'admin/registrations/approve/' + id;
+            title.textContent = 'Approve Registration';
+            submitBtn.className = 'btn btn-success';
+            submitBtn.textContent = 'Approve Registration';
+        } else {
+            form.action = contextPath + 'admin/registrations/reject/' + id;
+            title.textContent = 'Reject Registration';
+            submitBtn.className = 'btn btn-danger';
+            submitBtn.textContent = 'Reject Registration';
+        }
+    }
+</script>
+</body>
+</html>

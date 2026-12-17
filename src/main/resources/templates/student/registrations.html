@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Registrations')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: studentSidebar('registrations')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('My Registrations', true)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card card-custom">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-list-check me-2"></i>Submitted Examination Registrations</span>
+                    <a th:href="@{/student/exam-registration}" class="btn btn-navy btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i> New Registration
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Examination</th>
+                            <th>Registration Date</th>
+                            <th>Selected Subjects</th>
+                            <th>Total Fee</th>
+                            <th>Status</th>
+                            <th>Remarks / Hall Ticket</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(registrations)}">
+                            <td colspan="6" class="text-center text-muted py-4">You have not registered for any examinations yet.</td>
+                        </tr>
+                        <tr th:each="reg : ${registrations}">
+                            <td>
+                                <div class="fw-semibold" th:text="${reg.examination.examName}">Exam</div>
+                                <small class="text-muted" th:text="'AY ' + ${reg.examination.academicYear} + ' | Sem ' + ${reg.examination.semester}"></small>
+                            </td>
+                            <td class="small" th:text="${#temporals.format(reg.registrationDate, 'dd-MMM-yyyy HH:mm')}">Date</td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <span th:each="rs : ${regSubjectsMap[reg.id]}"
+                                          class="badge bg-light text-dark border"
+                                          th:text="${rs.subject.subjectCode + ' - ' + rs.subject.subjectName}">IT3501</span>
+                                </div>
+                            </td>
+                            <td class="fw-semibold">₹<span th:text="${reg.totalFee}">1750</span></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${reg.status.name() == 'APPROVED'} ? 'bg-success' : (${reg.status.name() == 'REJECTED'} ? 'bg-danger' : 'bg-warning text-dark')"
+                                      th:text="${reg.status}">PENDING</span>
+                            </td>
+                            <td class="small">
+                                <div class="text-muted" th:text="${reg.remarks ?: '-'}"></div>
+                                <div class="mt-1" th:if="${reg.hallTicket != null and reg.hallTicket.published}">
+                                    <a th:href="@{/student/hall-tickets/preview/{id}(id=${reg.hallTicket.id})}" class="btn btn-xs btn-outline-primary btn-sm py-0">
+                                        <i class="bi bi-ticket-detailed me-1"></i> View Hall Ticket
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

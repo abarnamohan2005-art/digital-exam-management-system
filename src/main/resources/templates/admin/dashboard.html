@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin Dashboard')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: adminSidebar('dashboard')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('Admin Dashboard', false)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Statistics Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small fw-semibold">TOTAL STUDENTS</div>
+                            <div class="fs-2 fw-bold text-dark" th:text="${stats.totalStudents}">0</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card accent-blue d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small fw-semibold">TOTAL DEPARTMENTS</div>
+                            <div class="fs-2 fw-bold text-dark" th:text="${stats.totalDepartments}">0</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-building"></i></div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card accent-teal d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small fw-semibold">TOTAL SUBJECTS</div>
+                            <div class="fs-2 fw-bold text-dark" th:text="${stats.totalSubjects}">0</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-book-half"></i></div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card accent-indigo d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small fw-semibold">TOTAL EXAMINATIONS</div>
+                            <div class="fs-2 fw-bold text-dark" th:text="${stats.totalExaminations}">0</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-journal-text"></i></div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card accent-blue d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small fw-semibold">TOTAL REGISTRATIONS</div>
+                            <div class="fs-2 fw-bold text-dark" th:text="${stats.totalRegistrations}">0</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-card-checklist"></i></div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card accent-amber d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small fw-semibold">PENDING REGISTRATIONS</div>
+                            <div class="fs-2 fw-bold text-warning" th:text="${stats.pendingRegistrations}">0</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card card-custom mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-lightning-charge-fill me-2 text-primary"></i>Quick Actions</span>
+                </div>
+                <div class="card-body d-flex flex-wrap gap-2">
+                    <a th:href="@{/admin/students}" class="btn btn-navy btn-sm"><i class="bi bi-person-plus me-1"></i> Manage Students</a>
+                    <a th:href="@{/admin/examinations}" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-circle me-1"></i> Create Examination</a>
+                    <a th:href="@{/admin/registrations}" class="btn btn-outline-warning btn-sm text-dark"><i class="bi bi-check2-square me-1"></i> Review Registrations</a>
+                    <a th:href="@{/admin/timetables}" class="btn btn-outline-info btn-sm text-dark"><i class="bi bi-calendar-plus me-1"></i> Publish Timetable</a>
+                    <a th:href="@{/admin/hall-tickets}" class="btn btn-outline-success btn-sm"><i class="bi bi-ticket-perforated me-1"></i> Generate Hall Tickets</a>
+                    <a th:href="@{/admin/notifications}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-megaphone me-1"></i> Send Notification</a>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Recent Registrations -->
+                <div class="col-lg-7">
+                    <div class="card card-custom h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-clock-history me-2"></i>Recent Student Registrations</span>
+                            <a th:href="@{/admin/registrations}" class="btn btn-sm btn-link text-decoration-none">View All</a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Dept</th>
+                                    <th>Examination</th>
+                                    <th>Subjects</th>
+                                    <th>Status</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${#lists.isEmpty(recentRegistrations)}">
+                                    <td colspan="5" class="text-center text-muted py-4">No registrations found.</td>
+                                </tr>
+                                <tr th:each="reg : ${recentRegistrations}">
+                                    <td>
+                                        <div class="fw-semibold" th:text="${reg.student.name}">Name</div>
+                                        <small class="text-muted" th:text="${reg.student.registerNumber}">REG</small>
+                                    </td>
+                                    <td th:text="${reg.student.department.code}">IT</td>
+                                    <td th:text="${reg.examination.examName}">Exam</td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border"
+                                              th:text="${regSubjectsMap[reg.id] != null ? #lists.size(regSubjectsMap[reg.id]) + ' Subjects' : '0'}">0</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge"
+                                              th:classappend="${reg.status.name() == 'APPROVED'} ? 'bg-success' : (${reg.status.name() == 'REJECTED'} ? 'bg-danger' : 'bg-warning text-dark')"
+                                              th:text="${reg.status}">PENDING</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Upcoming Exams & Recent Notifications -->
+                <div class="col-lg-5 d-flex flex-column gap-4">
+                    <div class="card card-custom">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-calendar-event me-2"></i>Published Examinations</span>
+                            <a th:href="@{/admin/examinations}" class="btn btn-sm btn-link text-decoration-none">Manage</a>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <div th:if="${#lists.isEmpty(upcomingExams)}" class="list-group-item text-muted text-center py-3">
+                                No published examinations.
+                            </div>
+                            <div th:each="ex : ${upcomingExams}" class="list-group-item">
+                                <div class="d-flex justify-content-between">
+                                    <strong class="small" th:text="${ex.examName}">Exam Name</strong>
+                                    <span class="badge bg-primary-subtle text-primary" th:text="'Sem ' + ${ex.semester}">Sem 5</span>
+                                </div>
+                                <small class="text-muted">
+                                    Closes: <span th:text="${#temporals.format(ex.registrationEndDate, 'dd-MMM-yyyy')}">Date</span>
+                                    &bull; Fee: ₹<span th:text="${ex.examFee}">1500</span>
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card card-custom">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-bell me-2"></i>Recent Notifications</span>
+                            <a th:href="@{/admin/notifications}" class="btn btn-sm btn-link text-decoration-none">Manage</a>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <div th:if="${#lists.isEmpty(recentNotifications)}" class="list-group-item text-muted text-center py-3">
+                                No notifications yet.
+                            </div>
+                            <div th:each="n : ${recentNotifications}" class="list-group-item">
+                                <div class="fw-semibold small" th:text="${n.title}">Title</div>
+                                <small class="text-muted" th:text="${#temporals.format(n.createdAt, 'dd-MMM-yyyy HH:mm')}">Time</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

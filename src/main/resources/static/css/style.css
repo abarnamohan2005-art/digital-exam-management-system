@@ -1,0 +1,295 @@
+:root {
+    --navy-dark: #0b1f3a;
+    --navy-primary: #0f274a;
+    --navy-accent: #1d4ed8;
+    --light-blue-bg: #eef5ff;
+    --light-blue-border: #cfe0fc;
+    --surface-bg: #f4f7fb;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    background-color: var(--surface-bg);
+    color: var(--text-main);
+    min-height: 100vh;
+}
+
+/* Layout */
+.app-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 265px;
+    background: linear-gradient(180deg, var(--navy-dark) 0%, var(--navy-primary) 100%);
+    color: #ffffff;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s ease;
+    z-index: 1040;
+}
+
+.sidebar-brand {
+    padding: 1.25rem 1.25rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.sidebar-brand img {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+}
+
+.sidebar-brand h6 {
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    font-size: 0.95rem;
+    line-height: 1.2;
+}
+
+.sidebar-brand small {
+    color: #93c5fd;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+}
+
+.sidebar-nav {
+    padding: 1rem 0.75rem;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.sidebar-nav .nav-link {
+    color: rgba(255, 255, 255, 0.8);
+    padding: 0.65rem 0.95rem;
+    margin-bottom: 0.25rem;
+    border-radius: 0.5rem;
+    font-size: 0.92rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    transition: all 0.18s ease;
+}
+
+.sidebar-nav .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.sidebar-nav .nav-link.active {
+    background-color: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.sidebar-footer {
+    padding: 0.9rem 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.topbar {
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0.8rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.page-body {
+    padding: 1.5rem;
+    flex: 1;
+}
+
+/* Stat Cards */
+.stat-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid var(--navy-primary);
+    border-radius: 0.75rem;
+    padding: 1.15rem 1.25rem;
+    box-shadow: 0 2px 6px rgba(15, 39, 74, 0.04);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 39, 74, 0.08);
+}
+
+.stat-card.accent-blue { border-left-color: #2563eb; }
+.stat-card.accent-teal { border-left-color: #0d9488; }
+.stat-card.accent-amber { border-left-color: #d97706; }
+.stat-card.accent-indigo { border-left-color: #4f46e5; }
+.stat-card.accent-rose { border-left-color: #e11d48; }
+
+.stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 0.6rem;
+    background-color: var(--light-blue-bg);
+    color: var(--navy-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+/* Cards & Tables */
+.card-custom {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 8px rgba(15, 39, 74, 0.04);
+}
+
+.card-custom .card-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0.95rem 1.25rem;
+    font-weight: 600;
+    color: var(--navy-primary);
+    border-radius: 0.75rem 0.75rem 0 0;
+}
+
+.table thead th {
+    background-color: var(--light-blue-bg);
+    color: var(--navy-primary);
+    font-weight: 600;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 2px solid var(--light-blue-border);
+    white-space: nowrap;
+}
+
+.table tbody td {
+    vertical-align: middle;
+    font-size: 0.9rem;
+}
+
+.btn-navy {
+    background-color: var(--navy-primary);
+    border-color: var(--navy-primary);
+    color: #ffffff;
+}
+
+.btn-navy:hover {
+    background-color: #163a6e;
+    border-color: #163a6e;
+    color: #ffffff;
+}
+
+.bg-navy {
+    background-color: var(--navy-primary) !important;
+    color: #ffffff !important;
+}
+
+/* Login Page */
+.login-page {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0b1f3a 0%, #163a6e 55%, #dbeafe 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+.login-card {
+    background: #ffffff;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(11, 31, 58, 0.35);
+    max-width: 920px;
+    width: 100%;
+}
+
+.login-brand-panel {
+    background: linear-gradient(180deg, #0f274a 0%, #1e40af 100%);
+    color: #ffffff;
+    padding: 2.5rem 2rem;
+}
+
+/* Hall Ticket Preview */
+.hall-ticket-sheet {
+    background: #ffffff;
+    border: 2px solid var(--navy-primary);
+    border-radius: 0.5rem;
+    padding: 1.75rem;
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+.hall-ticket-header {
+    background-color: var(--navy-primary);
+    color: #ffffff;
+    padding: 1rem 1.25rem;
+    border-radius: 0.35rem;
+}
+
+.photo-placeholder {
+    width: 135px;
+    height: 160px;
+    border: 2px dashed var(--navy-primary);
+    background-color: var(--light-blue-bg);
+    color: var(--navy-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.5rem;
+    border-radius: 0.35rem;
+}
+
+/* Responsive Sidebar */
+@media (max-width: 991.98px) {
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+    }
+    .sidebar.show {
+        transform: translateX(0);
+    }
+}
+
+/* Print Rules */
+@media print {
+    .no-print, .sidebar, .topbar {
+        display: none !important;
+    }
+    body, .main-content, .page-body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    .hall-ticket-sheet {
+        border: 2px solid #000000 !important;
+        box-shadow: none !important;
+        max-width: 100% !important;
+    }
+}

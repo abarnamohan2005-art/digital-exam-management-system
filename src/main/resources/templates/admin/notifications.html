@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notification Management')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: adminSidebar('notifications')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('Notification Management', false)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="text-muted mb-0">Broadcast announcements to all students, specific departments, semesters, or individuals.</h6>
+                <button type="button" class="btn btn-navy" data-bs-toggle="modal" data-bs-target="#notifModal" onclick="openAddNotif()">
+                    <i class="bi bi-plus-lg me-1"></i> Create Notification
+                </button>
+            </div>
+
+            <div class="card card-custom">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Title &amp; Message</th>
+                            <th>Category</th>
+                            <th>Target Audience</th>
+                            <th>Date &amp; Time</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(notifications)}">
+                            <td colspan="6" class="text-center text-muted py-4">No notifications created yet.</td>
+                        </tr>
+                        <tr th:each="n : ${notifications}">
+                            <td style="max-width: 340px;">
+                                <div class="fw-semibold" th:text="${n.title}">Title</div>
+                                <small class="text-muted d-block text-truncate" th:text="${n.message}">Message</small>
+                            </td>
+                            <td><span class="badge bg-primary-subtle text-primary" th:text="${n.category}">GENERAL</span></td>
+                            <td class="small fw-semibold" th:text="${n.targetAudienceDisplay}">All Students</td>
+                            <td class="small text-muted" th:text="${#temporals.format(n.createdAt, 'dd-MMM-yyyy HH:mm')}">Date</td>
+                            <td>
+                                <span class="badge" th:classappend="${n.published} ? 'bg-success' : 'bg-secondary'"
+                                      th:text="${n.published} ? 'Published' : 'Draft'">Published</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <form th:action="@{/admin/notifications/toggle-publish/{id}(id=${n.id})}" method="post" class="d-inline me-1">
+                                    <button type="submit" class="btn btn-sm"
+                                            th:classappend="${n.published} ? 'btn-outline-warning' : 'btn-outline-success'"
+                                            th:title="${n.published} ? 'Unpublish' : 'Publish'">
+                                        <i class="bi" th:classappend="${n.published} ? 'bi-eye-slash' : 'bi-send-check'"></i>
+                                    </button>
+                                </form>
+                                <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                        data-bs-toggle="modal" data-bs-target="#notifModal"
+                                        th:data-id="${n.id}" th:data-title="${n.title}" th:data-msg="${n.message}"
+                                        th:data-cat="${n.category.name()}" th:data-target="${n.targetType.name()}"
+                                        th:data-dept="${n.targetDepartment != null ? n.targetDepartment.id : ''}"
+                                        th:data-sem="${n.targetSemester != null ? n.targetSemester : ''}"
+                                        th:data-student="${n.targetStudent != null ? n.targetStudent.id : ''}"
+                                        th:data-pub="${n.published}"
+                                        onclick="openEditNotif(this)">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form th:action="@{/admin/notifications/delete/{id}(id=${n.id})}" method="post" class="d-inline"
+                                      data-confirm="Delete this notification and all student delivery records?">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Notification Modal -->
+<div class="modal fade" id="notifModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form th:action="@{/admin/notifications/save}" method="post">
+                <div class="modal-header bg-navy text-white">
+                    <h5 class="modal-title" id="notifModalTitle">Create Notification</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body row g-3">
+                    <input type="hidden" name="id" id="nId">
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold small">Notification Title *</label>
+                        <input type="text" class="form-control" name="title" id="nTitle" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">Category *</label>
+                        <select class="form-select" name="category" id="nCategory" required>
+                            <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.name()}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">Target Audience *</label>
+                        <select class="form-select" name="targetType" id="nTargetType" onchange="toggleTargetFields()" required>
+                            <option value="ALL_STUDENTS">All Students</option>
+                            <option value="DEPARTMENT">Specific Department</option>
+                            <option value="SEMESTER">Specific Semester</option>
+                            <option value="INDIVIDUAL_STUDENT">Individual Student</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4" id="deptFieldGroup" style="display:none;">
+                        <label class="form-label fw-semibold small">Target Department</label>
+                        <select class="form-select" name="targetDepartmentId" id="nDept">
+                            <option value="">Select Department</option>
+                            <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.code + ' - ' + d.name}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4" id="semFieldGroup" style="display:none;">
+                        <label class="form-label fw-semibold small">Target Semester (Optional for Dept)</label>
+                        <select class="form-select" name="targetSemester" id="nSem">
+                            <option value="">All Semesters</option>
+                            <option th:each="sem : ${#numbers.sequence(1, 8)}" th:value="${sem}" th:text="'Semester ' + ${sem}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-8" id="studentFieldGroup" style="display:none;">
+                        <label class="form-label fw-semibold small">Target Student</label>
+                        <select class="form-select" name="targetStudentId" id="nStudent">
+                            <option value="">Select Student</option>
+                            <option th:each="s : ${students}" th:value="${s.id}" th:text="${s.registerNumber + ' - ' + s.name}"></option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small">Message *</label>
+                        <textarea class="form-control" name="message" id="nMessage" rows="4" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="published" id="nPublished" value="true" checked>
+                            <label class="form-check-label small fw-semibold" for="nPublished">Publish &amp; Deliver Immediately</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-navy">Save &amp; Deliver</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    function toggleTargetFields() {
+        const type = document.getElementById('nTargetType').value;
+        const deptGroup = document.getElementById('deptFieldGroup');
+        const semGroup = document.getElementById('semFieldGroup');
+        const stuGroup = document.getElementById('studentFieldGroup');
+
+        deptGroup.style.display = (type === 'DEPARTMENT') ? 'block' : 'none';
+        semGroup.style.display = (type === 'DEPARTMENT' || type === 'SEMESTER') ? 'block' : 'none';
+        stuGroup.style.display = (type === 'INDIVIDUAL_STUDENT') ? 'block' : 'none';
+    }
+
+    function openAddNotif() {
+        document.getElementById('notifModalTitle').textContent = 'Create Notification';
+        document.getElementById('nId').value = '';
+        document.getElementById('nTitle').value = '';
+        document.getElementById('nMessage').value = '';
+        document.getElementById('nCategory').value = 'GENERAL';
+        document.getElementById('nTargetType').value = 'ALL_STUDENTS';
+        document.getElementById('nDept').value = '';
+        document.getElementById('nSem').value = '';
+        document.getElementById('nStudent').value = '';
+        document.getElementById('nPublished').checked = true;
+        toggleTargetFields();
+    }
+
+    function openEditNotif(btn) {
+        document.getElementById('notifModalTitle').textContent = 'Edit Notification';
+        document.getElementById('nId').value = btn.dataset.id;
+        document.getElementById('nTitle').value = btn.dataset.title;
+        document.getElementById('nMessage').value = btn.dataset.msg;
+        document.getElementById('nCategory').value = btn.dataset.cat;
+        document.getElementById('nTargetType').value = btn.dataset.target;
+        document.getElementById('nDept').value = btn.dataset.dept || '';
+        document.getElementById('nSem').value = btn.dataset.sem || '';
+        document.getElementById('nStudent').value = btn.dataset.student || '';
+        document.getElementById('nPublished').checked = btn.dataset.pub === 'true';
+        toggleTargetFields();
+    }
+</script>
+</body>
+</html>

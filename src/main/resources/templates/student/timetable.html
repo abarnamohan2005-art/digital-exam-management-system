@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Examination Timetable')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: studentSidebar('timetable')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('Examination Timetable', true)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card card-custom">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <i class="bi bi-calendar3 me-2"></i>
+                        Published Timetable for
+                        <strong th:text="${currentStudent.department.name + ' (' + currentStudent.department.code + ') - Semester ' + currentStudent.semester}">IT Sem 5</strong>
+                    </div>
+                    <a th:if="${!#lists.isEmpty(entries)}" th:href="@{/student/timetable/download}" class="btn btn-danger btn-sm">
+                        <i class="bi bi-file-earmark-pdf me-1"></i> Download Timetable PDF
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Day</th>
+                            <th>Subject Code</th>
+                            <th>Subject Name</th>
+                            <th>Timings</th>
+                            <th>Session</th>
+                            <th>Venue</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(entries)}">
+                            <td colspan="7" class="text-center text-muted py-5">
+                                Examination timetable has not been published yet for your department and semester.
+                            </td>
+                        </tr>
+                        <tr th:each="t : ${entries}">
+                            <td class="fw-semibold" th:text="${#temporals.format(t.examDate, 'dd-MMM-yyyy')}">Date</td>
+                            <td th:text="${t.dayOfWeek}">Monday</td>
+                            <td class="fw-bold text-primary" th:text="${t.subject.subjectCode}">IT3501</td>
+                            <td th:text="${t.subject.subjectName}">Subject Name</td>
+                            <td th:text="${#temporals.format(t.startTime, 'hh:mm a') + ' - ' + #temporals.format(t.endTime, 'hh:mm a')}">Time</td>
+                            <td><span class="badge bg-info-subtle text-dark" th:text="${t.sessionName}">FN</span></td>
+                            <td th:text="${t.venue}">Hall A1</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

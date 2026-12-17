@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Exam Registration')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: studentSidebar('exam-registration')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('Examination Registration', true)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="alert alert-light border mb-4 d-flex flex-wrap justify-content-between align-items-center">
+                <div>
+                    <strong>Student:</strong> <span th:text="${currentStudent.name}">Name</span>
+                    (<code th:text="${currentStudent.registerNumber}">REG</code>) &bull;
+                    <strong>Department:</strong> <span th:text="${currentStudent.department.name}">IT</span> &bull;
+                    <strong>Semester:</strong> <span th:text="${currentStudent.semester}">5</span>
+                </div>
+                <span class="badge bg-primary">Eligible Subjects Loaded Automatically</span>
+            </div>
+
+            <div th:if="${#lists.isEmpty(availableExams)}" class="card card-custom p-4 text-center text-muted">
+                No examinations are currently published for Semester <span th:text="${currentStudent.semester}">5</span>.
+            </div>
+
+            <form th:if="${!#lists.isEmpty(availableExams)}" th:action="@{/student/exam-registration/submit}" method="post"
+                  data-confirm="Submit your examination registration with the selected subjects?">
+                <div class="card card-custom mb-4">
+                    <div class="card-header"><i class="bi bi-1-circle-fill me-2"></i>Select Available Examination</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6" th:each="ex : ${availableExams}">
+                                <div class="border rounded p-3 h-100"
+                                     th:classappend="${registeredExamIds.contains(ex.id)} ? 'bg-light opacity-75' : ''">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="examinationId"
+                                               th:id="'exam_' + ${ex.id}" th:value="${ex.id}"
+                                               th:disabled="${registeredExamIds.contains(ex.id) or !ex.registrationOpen}" required>
+                                        <label class="form-check-label fw-bold" th:for="'exam_' + ${ex.id}" th:text="${ex.examName}">Exam</label>
+                                    </div>
+                                    <div class="small text-muted mt-2">
+                                        <div>Academic Year: <strong th:text="${ex.academicYear}">2026-2027</strong> &bull; Exam Fee: <strong>₹<span th:text="${ex.examFee}">1750</span></strong></div>
+                                        <div>Registration Dates: <span th:text="${#temporals.format(ex.registrationStartDate, 'dd-MMM-yyyy')}"></span> to <span th:text="${#temporals.format(ex.registrationEndDate, 'dd-MMM-yyyy')}"></span></div>
+                                    </div>
+                                    <div class="mt-2">
+                                        <span th:if="${registeredExamIds.contains(ex.id)}" class="badge bg-info text-dark">Already Registered</span>
+                                        <span th:if="${!registeredExamIds.contains(ex.id) and ex.registrationOpen}" class="badge bg-success">Registration Open</span>
+                                        <span th:if="${!registeredExamIds.contains(ex.id) and !ex.registrationOpen}" class="badge bg-danger">Window Closed</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-custom mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-2-circle-fill me-2"></i>Select Eligible Subjects (<span th:text="${currentStudent.department.code + ' - Sem ' + currentStudent.semester}">IT Sem 5</span>)</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAllSubjects()">Select All</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                            <tr>
+                                <th style="width: 50px;">Select</th>
+                                <th>Subject Code</th>
+                                <th>Subject Name</th>
+                                <th>Type</th>
+                                <th>Credits</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(eligibleSubjects)}">
+                                <td colspan="5" class="text-center text-muted py-4">No subjects configured for your department and semester.</td>
+                            </tr>
+                            <tr th:each="sub : ${eligibleSubjects}">
+                                <td>
+                                    <input class="form-check-input subject-checkbox" type="checkbox" name="subjectIds"
+                                           th:value="${sub.id}" th:id="'sub_' + ${sub.id}" checked>
+                                </td>
+                                <td class="fw-bold text-primary" th:text="${sub.subjectCode}">IT3501</td>
+                                <td><label th:for="'sub_' + ${sub.id}" class="fw-semibold mb-0" th:text="${sub.subjectName}">Subject</label></td>
+                                <td>
+                                    <span class="badge" th:classappend="${sub.subjectType.name() == 'THEORY'} ? 'bg-primary' : 'bg-success'"
+                                          th:text="${sub.subjectType}">THEORY</span>
+                                </td>
+                                <td th:text="${sub.credits}">4</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end">
+                    <button type="submit" class="btn btn-navy px-4 py-2 fw-semibold">
+                        <i class="bi bi-send-check me-1"></i> Submit Examination Registration
+                    </button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    function selectAllSubjects() {
+        document.querySelectorAll('.subject-checkbox').forEach(cb => cb.checked = true);
+    }
+</script>
+</body>
+</html>

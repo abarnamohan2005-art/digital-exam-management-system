@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Profile')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: studentSidebar('profile')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('My Profile', true)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="row g-4">
+                <!-- Academic Details (Read Only) -->
+                <div class="col-lg-5">
+                    <div class="card card-custom h-100">
+                        <div class="card-header"><i class="bi bi-mortarboard me-2"></i>Academic Details (Admin Controlled)</div>
+                        <div class="card-body">
+                            <table class="table table-borderless mb-0">
+                                <tr>
+                                    <th class="text-muted small">Register Number</th>
+                                    <td class="fw-bold text-primary" th:text="${currentStudent.registerNumber}">IT2024001</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted small">Login Username</th>
+                                    <td><code th:text="${currentStudent.user.username}">student</code></td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted small">Department</th>
+                                    <td class="fw-semibold" th:text="${currentStudent.department.name + ' (' + currentStudent.department.code + ')'}">IT</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted small">Year of Study</th>
+                                    <td th:text="'Year ' + ${currentStudent.yearOfStudy}">Year 3</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted small">Current Semester</th>
+                                    <td th:text="'Semester ' + ${currentStudent.semester}">Semester 5</td>
+                                </tr>
+                            </table>
+                            <div class="alert alert-info small mt-3 mb-0">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Academic details (Register Number, Department, Year, and Semester) can only be updated by the Examination Cell Admin.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Permitted Contact Info & Password Change -->
+                <div class="col-lg-7 d-flex flex-column gap-4">
+                    <div class="card card-custom">
+                        <div class="card-header"><i class="bi bi-person-lines-fill me-2"></i>Update Contact Information</div>
+                        <div class="card-body">
+                            <form th:action="@{/student/profile/update}" method="post" th:object="${profileDto}" class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Full Name</label>
+                                    <input type="text" class="form-control" th:field="*{name}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Email Address</label>
+                                    <input type="email" class="form-control" th:field="*{email}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Phone Number</label>
+                                    <input type="text" class="form-control" th:field="*{phoneNumber}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Date of Birth</label>
+                                    <input type="date" class="form-control" th:field="*{dateOfBirth}">
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-navy">Save Contact Details</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card card-custom">
+                        <div class="card-header"><i class="bi bi-shield-lock me-2"></i>Change Password</div>
+                        <div class="card-body">
+                            <form th:action="@{/student/profile/change-password}" method="post" th:object="${passwordDto}" class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Current Password</label>
+                                    <input type="password" class="form-control" th:field="*{currentPassword}" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">New Password</label>
+                                    <input type="password" class="form-control" th:field="*{newPassword}" minlength="6" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Confirm Password</label>
+                                    <input type="password" class="form-control" th:field="*{confirmPassword}" minlength="6" required>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-outline-primary">Update Password</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

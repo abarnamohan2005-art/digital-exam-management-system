@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hall Ticket Preview')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:if="${isAdminPreview}" th:replace="~{fragments/layout :: adminSidebar('hall-tickets')}"></aside>
+    <aside th:if="${!isAdminPreview}" th:replace="~{fragments/layout :: studentSidebar('hall-tickets')}"></aside>
+
+    <div class="main-content">
+        <header th:if="${isAdminPreview}" th:replace="~{fragments/layout :: topbar('Hall Ticket Preview (Admin)', false)}"></header>
+        <header th:if="${!isAdminPreview}" th:replace="~{fragments/layout :: topbar('Hall Ticket Preview', true)}"></header>
+
+        <main class="page-body">
+            <!-- Action Buttons (hidden in print) -->
+            <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+                <a th:href="${isAdminPreview} ? @{/admin/hall-tickets} : @{/student/hall-tickets}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Back
+                </a>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="window.print()">
+                        <i class="bi bi-printer me-1"></i> Print Hall Ticket
+                    </button>
+                    <a th:href="${isAdminPreview} ? @{/admin/hall-tickets/download/{id}(id=${ticket.id})} : @{/student/hall-tickets/download/{id}(id=${ticket.id})}"
+                       class="btn btn-danger btn-sm">
+                        <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+                    </a>
+                </div>
+            </div>
+
+            <!-- Official Printable Hall Ticket -->
+            <div class="hall-ticket-sheet shadow-sm">
+                <div class="hall-ticket-header d-flex align-items-center gap-3 mb-3">
+                    <img th:src="@{/images/college-logo.svg}" alt="College Logo" width="58" height="58">
+                    <div>
+                        <h5 class="mb-0 fw-bold">SRI VIDYA ENGINEERING COLLEGE (AUTONOMOUS)</h5>
+                        <div class="small text-info">OFFICE OF THE CONTROLLER OF EXAMINATIONS</div>
+                        <div class="small opacity-75">Digital Examination Hall Ticket &ndash; Official Admit Card</div>
+                    </div>
+                </div>
+
+                <h5 class="text-center fw-bold text-primary mb-3 text-uppercase" style="letter-spacing: 1px;">
+                    Examination Hall Ticket
+                </h5>
+
+                <div class="row g-3 align-items-start mb-4">
+                    <div class="col-md-9">
+                        <table class="table table-bordered table-sm mb-0">
+                            <tr>
+                                <th class="bg-light w-25">Hall Ticket No</th>
+                                <td class="fw-bold text-primary" th:text="${ticket.hallTicketNumber}">HT-001</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Register Number</th>
+                                <td class="fw-bold" th:text="${ticket.student.registerNumber}">IT2024001</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Student Name</th>
+                                <td class="fw-semibold" th:text="${ticket.student.name}">Student Name</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Department</th>
+                                <td th:text="${ticket.student.department.name + ' (' + ticket.student.department.code + ')'}">IT</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Semester / Year</th>
+                                <td th:text="'Semester ' + ${ticket.student.semester} + ' / Year ' + ${ticket.student.yearOfStudy}">Sem 5</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Examination</th>
+                                <td th:text="${ticket.examination.examName + ' (' + ticket.examination.academicYear + ')'}">Exam</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Exam Centre</th>
+                                <td th:text="${ticket.examCentre}">Main Academic Block</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-3 d-flex justify-content-center">
+                        <div class="photo-placeholder">
+                            AFFIX<br>PASSPORT SIZE<br>PHOTOGRAPH<br><br>(Attested)
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold text-dark mb-2">Registered Subjects &amp; Examination Schedule</h6>
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered table-sm">
+                        <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Subject Name</th>
+                            <th>Type</th>
+                            <th>Date &amp; Day</th>
+                            <th>Timings</th>
+                            <th>Venue</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="sub : ${subjects}">
+                            <td class="fw-bold" th:text="${sub.subjectCode}">IT3501</td>
+                            <td th:text="${sub.subjectName}">Subject Name</td>
+                            <td th:text="${sub.subjectType}">THEORY</td>
+                            <td th:text="${sub.examDate}">Date</td>
+                            <td th:text="${sub.examTiming}">10:00 AM - 01:00 PM</td>
+                            <td th:text="${sub.venue}">Hall A1</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="small text-muted mb-5">
+                    <strong>Instructions:</strong>
+                    <ol class="mb-0 ps-3">
+                        <li>Carry this Hall Ticket along with your College ID Card to every examination session.</li>
+                        <li>Report to the examination hall at least 15 minutes prior to the commencement of the exam.</li>
+                        <li>Mobile phones, smartwatches, and programmable devices are strictly prohibited inside the hall.</li>
+                    </ol>
+                </div>
+
+                <div class="row text-center pt-4 mt-4">
+                    <div class="col-4">
+                        <div class="border-top border-dark pt-1 small fw-semibold">Signature of the Student</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="border-top border-dark pt-1 small fw-semibold">Principal / HOD</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="border-top border-dark pt-1 small fw-semibold">Controller of Examinations</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

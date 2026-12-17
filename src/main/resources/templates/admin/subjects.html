@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Subject Management')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: adminSidebar('subjects')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('Subject Management', false)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card card-custom mb-4">
+                <div class="card-body">
+                    <form th:action="@{/admin/subjects}" method="get" class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Search Subject Code / Name</label>
+                            <input type="text" name="keyword" class="form-control" placeholder="Search..." th:value="${keyword}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Department</label>
+                            <select name="departmentId" class="form-select">
+                                <option value="">All Departments</option>
+                                <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.code + ' - ' + d.name}"
+                                        th:selected="${selectedDepartmentId != null and selectedDepartmentId == d.id}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">Semester</label>
+                            <select name="semester" class="form-select">
+                                <option value="">All</option>
+                                <option th:each="sem : ${#numbers.sequence(1, 8)}" th:value="${sem}" th:text="'Sem ' + ${sem}"
+                                        th:selected="${selectedSemester != null and selectedSemester == sem}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i> Filter</button>
+                            <a th:href="@{/admin/subjects}" class="btn btn-outline-secondary">Reset</a>
+                            <button type="button" class="btn btn-navy ms-auto" data-bs-toggle="modal" data-bs-target="#subjectModal" onclick="openAddSubject()">
+                                <i class="bi bi-plus-lg me-1"></i> Add
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card card-custom">
+                <div class="card-header">
+                    <i class="bi bi-book me-2"></i>Subjects Catalog (<span th:text="${#lists.size(subjects)}">0</span>)
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Subject Code</th>
+                            <th>Subject Name</th>
+                            <th>Department</th>
+                            <th>Semester</th>
+                            <th>Type</th>
+                            <th>Credits</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(subjects)}">
+                            <td colspan="7" class="text-center text-muted py-4">No subjects found.</td>
+                        </tr>
+                        <tr th:each="sub : ${subjects}">
+                            <td class="fw-bold text-primary" th:text="${sub.subjectCode}">IT3501</td>
+                            <td class="fw-semibold" th:text="${sub.subjectName}">Subject Name</td>
+                            <td><span class="badge bg-info-subtle text-dark" th:text="${sub.department.code}">IT</span></td>
+                            <td th:text="'Semester ' + ${sub.semester}">Semester 5</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${sub.subjectType.name() == 'THEORY'} ? 'bg-primary' : 'bg-teal bg-success'"
+                                      th:text="${sub.subjectType}">THEORY</span>
+                            </td>
+                            <td th:text="${sub.credits}">4</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                        data-bs-toggle="modal" data-bs-target="#subjectModal"
+                                        th:data-id="${sub.id}" th:data-code="${sub.subjectCode}"
+                                        th:data-name="${sub.subjectName}" th:data-dept="${sub.department.id}"
+                                        th:data-sem="${sub.semester}" th:data-type="${sub.subjectType.name()}"
+                                        th:data-credits="${sub.credits}"
+                                        onclick="openEditSubject(this)">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form th:action="@{/admin/subjects/delete/{id}(id=${sub.id})}" method="post" class="d-inline"
+                                      data-confirm="Delete this subject?">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Subject Modal -->
+<div class="modal fade" id="subjectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form th:action="@{/admin/subjects/save}" method="post">
+                <div class="modal-header bg-navy text-white">
+                    <h5 class="modal-title" id="subjectModalTitle">Add Subject</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body row g-3">
+                    <input type="hidden" name="id" id="subId">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold small">Subject Code *</label>
+                        <input type="text" class="form-control" name="subjectCode" id="subCode" required>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label fw-semibold small">Subject Type *</label>
+                        <select class="form-select" name="subjectType" id="subType" required>
+                            <option th:each="t : ${subjectTypes}" th:value="${t.name()}" th:text="${t.name()}"></option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small">Subject Name *</label>
+                        <input type="text" class="form-control" name="subjectName" id="subName" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">Department *</label>
+                        <select class="form-select" name="departmentId" id="subDept" required>
+                            <option value="">Select Department</option>
+                            <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.code + ' - ' + d.name}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small">Semester *</label>
+                        <select class="form-select" name="semester" id="subSem" required>
+                            <option th:each="sem : ${#numbers.sequence(1, 8)}" th:value="${sem}" th:text="'Sem ' + ${sem}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small">Credits</label>
+                        <input type="number" class="form-control" name="credits" id="subCredits" min="1" max="10" value="3">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-navy">Save Subject</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    function openAddSubject() {
+        document.getElementById('subjectModalTitle').textContent = 'Add Subject';
+        document.getElementById('subId').value = '';
+        document.getElementById('subCode').value = '';
+        document.getElementById('subName').value = '';
+        document.getElementById('subDept').value = '';
+        document.getElementById('subSem').value = '1';
+        document.getElementById('subType').value = 'THEORY';
+        document.getElementById('subCredits').value = '3';
+    }
+    function openEditSubject(btn) {
+        document.getElementById('subjectModalTitle').textContent = 'Edit Subject';
+        document.getElementById('subId').value = btn.dataset.id;
+        document.getElementById('subCode').value = btn.dataset.code;
+        document.getElementById('subName').value = btn.dataset.name;
+        document.getElementById('subDept').value = btn.dataset.dept;
+        document.getElementById('subSem').value = btn.dataset.sem;
+        document.getElementById('subType').value = btn.dataset.type;
+        document.getElementById('subCredits').value = btn.dataset.credits || '3';
+    }
+</script>
+</body>
+</html>

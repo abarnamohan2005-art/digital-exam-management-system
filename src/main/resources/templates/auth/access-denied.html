@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Access Denied')}"></head>
+<body class="bg-light d-flex align-items-center justify-content-center" style="min-height: 100vh;">
+<div class="card card-custom p-5 text-center" style="max-width: 460px;">
+    <div class="text-danger mb-3"><i class="bi bi-shield-exclamation display-3"></i></div>
+    <h3 class="fw-bold">Access Denied</h3>
+    <p class="text-muted">You do not have permission to access this resource.</p>
+    <a th:href="@{/}" class="btn btn-navy mt-2">Return to Dashboard</a>
+</div>
+</body>
+</html>

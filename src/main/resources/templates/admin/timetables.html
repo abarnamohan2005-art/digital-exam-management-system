@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Examination Timetables')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: adminSidebar('timetables')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('Examination Timetable Management', false)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Filter & Publish Toolbar -->
+            <div class="card card-custom mb-4">
+                <div class="card-body">
+                    <form th:action="@{/admin/timetables}" method="get" class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Department</label>
+                            <select name="departmentId" id="filterDept" class="form-select">
+                                <option value="">All Departments</option>
+                                <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.code + ' - ' + d.name}"
+                                        th:selected="${selectedDepartmentId != null and selectedDepartmentId == d.id}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">Semester</label>
+                            <select name="semester" id="filterSem" class="form-select">
+                                <option value="">All</option>
+                                <option th:each="sem : ${#numbers.sequence(1, 8)}" th:value="${sem}" th:text="'Sem ' + ${sem}"
+                                        th:selected="${selectedSemester != null and selectedSemester == sem}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-7 d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-funnel me-1"></i> Filter</button>
+                            <a th:href="@{/admin/timetables}" class="btn btn-outline-secondary">Reset</a>
+                            <button type="button" class="btn btn-navy ms-auto" data-bs-toggle="modal" data-bs-target="#timetableModal" onclick="openAddTimetable()">
+                                <i class="bi bi-plus-lg me-1"></i> Add Entry
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Publish / Preview / PDF bar when both Dept and Sem selected -->
+                    <div th:if="${selectedDepartmentId != null and selectedSemester != null}"
+                         class="mt-3 pt-3 border-top d-flex flex-wrap gap-2 align-items-center">
+                        <span class="small fw-semibold text-primary me-2">
+                            <i class="bi bi-info-circle me-1"></i>Selected Dept &amp; Semester Actions:
+                        </span>
+                        <form th:action="@{/admin/timetables/publish}" method="post" class="d-inline"
+                              data-confirm="Publish timetable and notify all eligible students in this department &amp; semester?">
+                            <input type="hidden" name="departmentId" th:value="${selectedDepartmentId}">
+                            <input type="hidden" name="semester" th:value="${selectedSemester}">
+                            <button type="submit" class="btn btn-success btn-sm">
+                                <i class="bi bi-send-check me-1"></i> Publish &amp; Notify Students
+                            </button>
+                        </form>
+                        <a th:href="@{/admin/timetables/preview(departmentId=${selectedDepartmentId}, semester=${selectedSemester})}"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-eye me-1"></i> Preview Timetable
+                        </a>
+                        <a th:href="@{/admin/timetables/download(departmentId=${selectedDepartmentId}, semester=${selectedSemester})}"
+                           class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timetable Table -->
+            <div class="card card-custom">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-calendar-week me-2"></i>Timetable Schedule (<span th:text="${#lists.size(timetables)}">0</span>)</span>
+                    <small class="text-muted">Select Department &amp; Semester above to Publish, Preview, or Export PDF.</small>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Dept / Sem</th>
+                            <th>Subject</th>
+                            <th>Date &amp; Day</th>
+                            <th>Timings</th>
+                            <th>Session</th>
+                            <th>Venue</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(timetables)}">
+                            <td colspan="8" class="text-center text-muted py-4">No timetable entries found.</td>
+                        </tr>
+                        <tr th:each="t : ${timetables}">
+                            <td>
+                                <span class="badge bg-info-subtle text-dark" th:text="${t.department.code}">IT</span>
+                                <small class="text-muted ms-1" th:text="'Sem ' + ${t.semester}">Sem 5</small>
+                            </td>
+                            <td>
+                                <div class="fw-semibold" th:text="${t.subject.subjectCode + ' - ' + t.subject.subjectName}">IT3501</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold" th:text="${#temporals.format(t.examDate, 'dd-MMM-yyyy')}">Date</div>
+                                <small class="text-muted" th:text="${t.dayOfWeek}">Monday</small>
+                            </td>
+                            <td class="small" th:text="${#temporals.format(t.startTime, 'hh:mm a') + ' - ' + #temporals.format(t.endTime, 'hh:mm a')}">10:00 AM</td>
+                            <td th:text="${t.sessionName}">FN</td>
+                            <td th:text="${t.venue}">Hall A1</td>
+                            <td>
+                                <span class="badge" th:classappend="${t.published} ? 'bg-success' : 'bg-secondary'"
+                                      th:text="${t.published} ? 'Published' : 'Draft'">Published</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                        data-bs-toggle="modal" data-bs-target="#timetableModal"
+                                        th:data-id="${t.id}" th:data-dept="${t.department.id}"
+                                        th:data-sem="${t.semester}" th:data-subject="${t.subject.id}"
+                                        th:data-date="${t.examDate}" th:data-start="${t.startTime}"
+                                        th:data-end="${t.endTime}" th:data-session="${t.sessionName}"
+                                        th:data-venue="${t.venue}" th:data-pub="${t.published}"
+                                        onclick="openEditTimetable(this)">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form th:action="@{/admin/timetables/delete/{id}(id=${t.id})}" method="post" class="d-inline"
+                                      data-confirm="Delete this timetable entry?">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Timetable Entry Modal -->
+<div class="modal fade" id="timetableModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form th:action="@{/admin/timetables/save}" method="post">
+                <div class="modal-header bg-navy text-white">
+                    <h5 class="modal-title" id="ttModalTitle">Add Timetable Entry</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body row g-3">
+                    <input type="hidden" name="id" id="ttId">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">Department *</label>
+                        <select class="form-select" name="departmentId" id="ttDept" required onchange="loadSubjectsForTimetable()">
+                            <option value="">Select Department</option>
+                            <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.code + ' - ' + d.name}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">Semester *</label>
+                        <select class="form-select" name="semester" id="ttSem" required onchange="loadSubjectsForTimetable()">
+                            <option th:each="sem : ${#numbers.sequence(1, 8)}" th:value="${sem}" th:text="'Semester ' + ${sem}"></option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small">Subject *</label>
+                        <select class="form-select" name="subjectId" id="ttSubject" required>
+                            <option value="">Select Department &amp; Semester first</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">Exam Date *</label>
+                        <input type="date" class="form-control" name="examDate" id="ttDate" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">Start Time *</label>
+                        <input type="time" class="form-control" name="startTime" id="ttStart" value="10:00" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">End Time *</label>
+                        <input type="time" class="form-control" name="endTime" id="ttEnd" value="13:00" required>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold small">Session *</label>
+                        <select class="form-select" name="sessionName" id="ttSession">
+                            <option value="FN (Forenoon)">FN (Forenoon)</option>
+                            <option value="AN (Afternoon)">AN (Afternoon)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label fw-semibold small">Venue / Exam Hall *</label>
+                        <input type="text" class="form-control" name="venue" id="ttVenue" placeholder="e.g., Main Block - Hall A1" required>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="published" id="ttPublished" value="true">
+                            <label class="form-check-label small fw-semibold" for="ttPublished">Mark as Published</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-navy">Save Timetable Entry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="javascript">
+    const ttSubjectsUrl = /*[[@{/admin/timetables/subjects}]]*/ '/admin/timetables/subjects';
+
+    async function loadSubjectsForTimetable(selectedSubjectId) {
+        const deptId = document.getElementById('ttDept').value;
+        const sem = document.getElementById('ttSem').value;
+        const select = document.getElementById('ttSubject');
+        select.innerHTML = '<option value="">Loading...</option>';
+        if (!deptId || !sem) {
+            select.innerHTML = '<option value="">Select Department &amp; Semester first</option>';
+            return;
+        }
+        try {
+            const resp = await fetch(`${ttSubjectsUrl}?departmentId=${deptId}&semester=${sem}`);
+            const data = await resp.json();
+            select.innerHTML = '';
+            if (data.length === 0) {
+                select.innerHTML = '<option value="">No subjects found for this Dept &amp; Semester</option>';
+                return;
+            }
+            data.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = `${s.subjectCode} - ${s.subjectName} (${s.subjectType})`;
+                if (selectedSubjectId && String(s.id) === String(selectedSubjectId)) {
+                    opt.selected = true;
+                }
+                select.appendChild(opt);
+            });
+        } catch (err) {
+            select.innerHTML = '<option value="">Failed to load subjects</option>';
+        }
+    }
+
+    function openAddTimetable() {
+        document.getElementById('ttModalTitle').textContent = 'Add Timetable Entry';
+        document.getElementById('ttId').value = '';
+        const filterDept = document.getElementById('filterDept').value;
+        const filterSem = document.getElementById('filterSem').value;
+        document.getElementById('ttDept').value = filterDept || '';
+        document.getElementById('ttSem').value = filterSem || '5';
+        document.getElementById('ttDate').value = '';
+        document.getElementById('ttStart').value = '10:00';
+        document.getElementById('ttEnd').value = '13:00';
+        document.getElementById('ttSession').value = 'FN (Forenoon)';
+        document.getElementById('ttVenue').value = 'Main Block - Hall A1';
+        document.getElementById('ttPublished').checked = false;
+        loadSubjectsForTimetable();
+    }
+
+    function openEditTimetable(btn) {
+        document.getElementById('ttModalTitle').textContent = 'Edit Timetable Entry';
+        document.getElementById('ttId').value = btn.dataset.id;
+        document.getElementById('ttDept').value = btn.dataset.dept;
+        document.getElementById('ttSem').value = btn.dataset.sem;
+        document.getElementById('ttDate').value = btn.dataset.date;
+        document.getElementById('ttStart').value = btn.dataset.start;
+        document.getElementById('ttEnd').value = btn.dataset.end;
+        document.getElementById('ttSession').value = btn.dataset.session;
+        document.getElementById('ttVenue').value = btn.dataset.venue;
+        document.getElementById('ttPublished').checked = btn.dataset.pub === 'true';
+        loadSubjectsForTimetable(btn.dataset.subject);
+    }
+</script>
+</body>
+</html>

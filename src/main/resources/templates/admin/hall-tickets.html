@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hall Ticket Management')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: adminSidebar('hall-tickets')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('Hall Ticket Management', false)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Bulk Actions -->
+            <div class="card card-custom mb-4">
+                <div class="card-body d-flex flex-wrap gap-3 justify-content-between align-items-center">
+                    <form th:action="@{/admin/hall-tickets/generate-all}" method="post" class="d-flex flex-wrap gap-2 align-items-center">
+                        <input type="text" name="examCentre" class="form-control form-control-sm" style="width: 300px;"
+                               value="Main Academic Block, Sri Vidya Engineering College" placeholder="Examination Centre">
+                        <button type="submit" class="btn btn-navy btn-sm">
+                            <i class="bi bi-gear-fill me-1"></i> Generate All Approved (<span th:text="${#lists.size(pendingApprovedRegistrations)}">0</span>)
+                        </button>
+                    </form>
+                    <form th:action="@{/admin/hall-tickets/publish-all}" method="post"
+                          data-confirm="Publish all generated hall tickets and notify students?">
+                        <button type="submit" class="btn btn-success btn-sm">
+                            <i class="bi bi-send-check me-1"></i> Publish All Generated
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Approved Registrations Awaiting Hall Ticket Generation -->
+            <div class="card card-custom mb-4" th:if="${!#lists.isEmpty(pendingApprovedRegistrations)}">
+                <div class="card-header bg-warning-subtle text-dark">
+                    <i class="bi bi-hourglass-top me-2"></i>Approved Registrations Pending Hall Ticket Generation
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Register No</th>
+                            <th>Student Name</th>
+                            <th>Department</th>
+                            <th>Examination</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="reg : ${pendingApprovedRegistrations}">
+                            <td class="fw-bold text-primary" th:text="${reg.student.registerNumber}">REG</td>
+                            <td th:text="${reg.student.name}">Name</td>
+                            <td th:text="${reg.student.department.code + ' (Sem ' + reg.student.semester + ')'}">IT</td>
+                            <td th:text="${reg.examination.examName}">Exam</td>
+                            <td class="text-end">
+                                <form th:action="@{/admin/hall-tickets/generate/{regId}(regId=${reg.id})}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-navy">
+                                        <i class="bi bi-ticket-perforated me-1"></i> Generate Hall Ticket
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Generated Hall Tickets -->
+            <div class="card card-custom">
+                <div class="card-header">
+                    <i class="bi bi-ticket-detailed me-2"></i>Generated Hall Tickets (<span th:text="${#lists.size(hallTickets)}">0</span>)
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Hall Ticket No</th>
+                            <th>Student</th>
+                            <th>Dept / Sem</th>
+                            <th>Examination</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(hallTickets)}">
+                            <td colspan="6" class="text-center text-muted py-4">No hall tickets generated yet.</td>
+                        </tr>
+                        <tr th:each="ht : ${hallTickets}">
+                            <td class="fw-bold"><code th:text="${ht.hallTicketNumber}">HT-IT-001</code></td>
+                            <td>
+                                <div class="fw-semibold" th:text="${ht.student.name}">Name</div>
+                                <small class="text-muted" th:text="${ht.student.registerNumber}">REG</small>
+                            </td>
+                            <td th:text="${ht.student.department.code + ' / Sem ' + ht.student.semester}">IT / Sem 5</td>
+                            <td class="small" th:text="${ht.examination.examName}">Exam</td>
+                            <td>
+                                <span class="badge" th:classappend="${ht.published} ? 'bg-success' : 'bg-warning text-dark'"
+                                      th:text="${ht.published} ? 'Published' : 'Generated (Draft)'">Published</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <form th:if="${!ht.published}" th:action="@{/admin/hall-tickets/publish/{id}(id=${ht.id})}" method="post" class="d-inline me-1">
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="bi bi-send me-1"></i> Publish
+                                    </button>
+                                </form>
+                                <a th:href="@{/admin/hall-tickets/preview/{id}(id=${ht.id})}" class="btn btn-sm btn-outline-primary me-1">
+                                    <i class="bi bi-eye"></i> Preview
+                                </a>
+                                <a th:href="@{/admin/hall-tickets/download/{id}(id=${ht.id})}" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-file-earmark-pdf"></i> PDF
+                                </a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

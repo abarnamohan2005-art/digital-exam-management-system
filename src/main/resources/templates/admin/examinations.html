@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Examination Management')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: adminSidebar('examinations')}"></aside>
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar('Examination Management', false)}"></header>
+        <main class="page-body">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="text-muted mb-0">Create, schedule, and publish semester examinations.</h6>
+                <button type="button" class="btn btn-navy" data-bs-toggle="modal" data-bs-target="#examModal" onclick="openAddExam()">
+                    <i class="bi bi-plus-lg me-1"></i> Create Examination
+                </button>
+            </div>
+
+            <div class="card card-custom">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Examination Name</th>
+                            <th>Academic Year</th>
+                            <th>Semester</th>
+                            <th>Registration Window</th>
+                            <th>Exam Fee</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(examinations)}">
+                            <td colspan="7" class="text-center text-muted py-4">No examinations created yet.</td>
+                        </tr>
+                        <tr th:each="ex : ${examinations}">
+                            <td>
+                                <div class="fw-semibold" th:text="${ex.examName}">Exam</div>
+                                <small class="text-muted" th:text="${ex.description ?: ''}"></small>
+                            </td>
+                            <td th:text="${ex.academicYear}">2026-2027</td>
+                            <td><span class="badge bg-info-subtle text-dark" th:text="'Semester ' + ${ex.semester}">Sem 5</span></td>
+                            <td class="small">
+                                <span th:text="${#temporals.format(ex.registrationStartDate, 'dd-MMM-yyyy')}"></span>
+                                to
+                                <span th:text="${#temporals.format(ex.registrationEndDate, 'dd-MMM-yyyy')}"></span>
+                            </td>
+                            <td class="fw-semibold">₹<span th:text="${ex.examFee}">1750</span></td>
+                            <td>
+                                <span class="badge" th:classappend="${ex.published} ? 'bg-success' : 'bg-secondary'"
+                                      th:text="${ex.published} ? 'Published' : 'Draft'">Published</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <form th:action="@{/admin/examinations/toggle-publish/{id}(id=${ex.id})}" method="post" class="d-inline me-1">
+                                    <button type="submit" class="btn btn-sm"
+                                            th:classappend="${ex.published} ? 'btn-outline-warning' : 'btn-outline-success'"
+                                            th:title="${ex.published} ? 'Unpublish' : 'Publish'">
+                                        <i class="bi" th:classappend="${ex.published} ? 'bi-eye-slash' : 'bi-send-check'"></i>
+                                    </button>
+                                </form>
+                                <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                        data-bs-toggle="modal" data-bs-target="#examModal"
+                                        th:data-id="${ex.id}" th:data-name="${ex.examName}"
+                                        th:data-year="${ex.academicYear}" th:data-sem="${ex.semester}"
+                                        th:data-start="${ex.registrationStartDate}" th:data-end="${ex.registrationEndDate}"
+                                        th:data-fee="${ex.examFee}" th:data-pub="${ex.published}"
+                                        th:data-desc="${ex.description}"
+                                        onclick="openEditExam(this)">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form th:action="@{/admin/examinations/delete/{id}(id=${ex.id})}" method="post" class="d-inline"
+                                      data-confirm="Delete this examination and all its registrations?">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Exam Modal -->
+<div class="modal fade" id="examModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form th:action="@{/admin/examinations/save}" method="post">
+                <div class="modal-header bg-navy text-white">
+                    <h5 class="modal-title" id="examModalTitle">Create Examination</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body row g-3">
+                    <input type="hidden" name="id" id="examId">
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold small">Examination Name *</label>
+                        <input type="text" class="form-control" name="examName" id="examName" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">Academic Year *</label>
+                        <input type="text" class="form-control" name="academicYear" id="examYear" value="2026-2027" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">Semester *</label>
+                        <select class="form-select" name="semester" id="examSem" required>
+                            <option th:each="sem : ${#numbers.sequence(1, 8)}" th:value="${sem}" th:text="'Semester ' + ${sem}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">Registration Opening Date *</label>
+                        <input type="date" class="form-control" name="registrationStartDate" id="examStart" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">Registration Closing Date *</label>
+                        <input type="date" class="form-control" name="registrationEndDate" id="examEnd" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">Examination Fee (₹) *</label>
+                        <input type="number" step="0.01" min="0" class="form-control" name="examFee" id="examFee" required>
+                    </div>
+                    <div class="col-md-8 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="published" id="examPublished" value="true">
+                            <label class="form-check-label fw-semibold small" for="examPublished">Publish immediately to students</label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small">Description / Instructions</label>
+                        <textarea class="form-control" name="description" id="examDesc" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-navy">Save Examination</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    function openAddExam() {
+        document.getElementById('examModalTitle').textContent = 'Create Examination';
+        document.getElementById('examId').value = '';
+        document.getElementById('examName').value = '';
+        document.getElementById('examYear').value = '2026-2027';
+        document.getElementById('examSem').value = '5';
+        document.getElementById('examStart').value = '';
+        document.getElementById('examEnd').value = '';
+        document.getElementById('examFee').value = '1500';
+        document.getElementById('examPublished').checked = true;
+        document.getElementById('examDesc').value = '';
+    }
+    function openEditExam(btn) {
+        document.getElementById('examModalTitle').textContent = 'Edit Examination';
+        document.getElementById('examId').value = btn.dataset.id;
+        document.getElementById('examName').value = btn.dataset.name;
+        document.getElementById('examYear').value = btn.dataset.year;
+        document.getElementById('examSem').value = btn.dataset.sem;
+        document.getElementById('examStart').value = btn.dataset.start;
+        document.getElementById('examEnd').value = btn.dataset.end;
+        document.getElementById('examFee').value = btn.dataset.fee;
+        document.getElementById('examPublished').checked = btn.dataset.pub === 'true';
+        document.getElementById('examDesc').value = btn.dataset.desc || '';
+    }
+</script>
+</body>
+</html>
